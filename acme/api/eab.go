@@ -56,7 +56,7 @@ func validateExternalAccountBinding(ctx context.Context, nar *NewAccountRequest)
 		if _, ok := errors.AsType[*acme.Error](err); ok {
 			return nil, acme.WrapError(acme.ErrorUnauthorizedType, err, "the field 'kid' references an unknown key")
 		}
-		return nil, acme.WrapErrorISE(err, "error retrieving external account key")
+		return nil, acme.NewError(acme.ErrorEabDoesNotExistType, "error retrieving external account key")
 	}
 
 	if externalAccountKey == nil {
@@ -71,7 +71,7 @@ func validateExternalAccountBinding(ctx context.Context, nar *NewAccountRequest)
 	}
 
 	if len(externalAccountKey.HmacKey) == 0 {
-		return nil, acme.NewError(acme.ErrorServerInternalType, "external account binding key with id '%s' does not have secret bytes", keyID)
+		return nil, acme.NewError(acme.ErrorEabAlreadyUsedType, "external account binding key with id '%s' does not have secret bytes", keyID)
 	}
 
 	payload, err := eabJWS.Verify(externalAccountKey.HmacKey)
