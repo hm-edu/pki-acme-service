@@ -113,6 +113,10 @@ func newACMEProvWithOptions(t *testing.T, options *provisioner.Options) *provisi
 	return a
 }
 
+// testEABKey is the HMAC key of the external account keys used in the tests.
+// go-jose refuses HS256 keys shorter than 256 bits.
+var testEABKey = []byte("0123456789abcdef0123456789abcdef")
+
 func createEABJWS(jwk *jose.JSONWebKey, hmacKey []byte, keyID, u string) (*jose.JSONWebSignature, error) {
 	signer, err := jose.NewSigner(
 		jose.SigningKey{
@@ -560,7 +564,7 @@ func TestHandler_NewAccount(t *testing.T) {
 			jwk, err := jose.GenerateJWK("EC", "P-256", "ES256", "sig", "", 0)
 			assert.FatalError(t, err)
 			url := fmt.Sprintf("%s/acme/%s/account/new-account", baseURL.String(), escProvName)
-			rawEABJWS, err := createRawEABJWS(jwk, []byte{1, 3, 3, 7}, "eakID", url)
+			rawEABJWS, err := createRawEABJWS(jwk, testEABKey, "eakID", url)
 			assert.FatalError(t, err)
 			eab := &ExternalAccountBinding{}
 			err = json.Unmarshal(rawEABJWS, &eab)
@@ -585,7 +589,7 @@ func TestHandler_NewAccount(t *testing.T) {
 			jwk, err := jose.GenerateJWK("EC", "P-256", "ES256", "sig", "", 0)
 			assert.FatalError(t, err)
 			url := fmt.Sprintf("%s/acme/%s/account/new-account", baseURL.String(), escProvName)
-			rawEABJWS, err := createRawEABJWS(jwk, []byte{1, 3, 3, 7}, "eakID", url)
+			rawEABJWS, err := createRawEABJWS(jwk, testEABKey, "eakID", url)
 			assert.FatalError(t, err)
 			eab := &ExternalAccountBinding{}
 			err = json.Unmarshal(rawEABJWS, &eab)
@@ -620,7 +624,7 @@ func TestHandler_NewAccount(t *testing.T) {
 				ID:            "eakID",
 				ProvisionerID: provID,
 				Reference:     "testeak",
-				HmacKey:       []byte{1, 3, 3, 7},
+				HmacKey:       testEABKey,
 				CreatedAt:     time.Now(),
 			}
 			return test{
@@ -710,7 +714,7 @@ func TestHandler_NewAccount(t *testing.T) {
 			jwk, err := jose.GenerateJWK("EC", "P-256", "ES256", "sig", "", 0)
 			assert.FatalError(t, err)
 			url := fmt.Sprintf("%s/acme/%s/account/new-account", baseURL.String(), escProvName)
-			rawEABJWS, err := createRawEABJWS(jwk, []byte{1, 3, 3, 7}, "eakID", url)
+			rawEABJWS, err := createRawEABJWS(jwk, testEABKey, "eakID", url)
 			assert.FatalError(t, err)
 			eab := &ExternalAccountBinding{}
 			err = json.Unmarshal(rawEABJWS, &eab)
@@ -750,7 +754,7 @@ func TestHandler_NewAccount(t *testing.T) {
 			jwk, err := jose.GenerateJWK("EC", "P-256", "ES256", "sig", "", 0)
 			assert.FatalError(t, err)
 			url := fmt.Sprintf("%s/acme/%s/account/new-account", baseURL.String(), escProvName)
-			rawEABJWS, err := createRawEABJWS(jwk, []byte{1, 3, 3, 7}, "eakID", url)
+			rawEABJWS, err := createRawEABJWS(jwk, testEABKey, "eakID", url)
 			assert.FatalError(t, err)
 			eab := &ExternalAccountBinding{}
 			err = json.Unmarshal(rawEABJWS, &eab)
@@ -794,7 +798,7 @@ func TestHandler_NewAccount(t *testing.T) {
 							ID:            "eakID",
 							ProvisionerID: provID,
 							Reference:     "testeak",
-							HmacKey:       []byte{1, 3, 3, 7},
+							HmacKey:       testEABKey,
 							CreatedAt:     time.Now(),
 						}, nil
 					},

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/go-jose/go-jose/v3"
+	"github.com/go-jose/go-jose/v4"
 	"github.com/smallstep/certificates/api/render"
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/crypto/ssh"

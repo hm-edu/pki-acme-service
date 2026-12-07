@@ -50,6 +50,11 @@ func createSSHCert(cert *ssh.Certificate, signer ssh.Signer) (*ssh.Certificate, 
 	if err != nil {
 		return nil, nil, err
 	}
+	// Certificates without principals are valid for any principal and are no
+	// longer signed by golang.org/x/crypto/ssh.
+	if len(cert.ValidPrincipals) == 0 {
+		cert.ValidPrincipals = []string{"foo"}
+	}
 	if cert.ValidAfter == 0 {
 		cert.ValidAfter = uint64(now.Unix())
 	}
