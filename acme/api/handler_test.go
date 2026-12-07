@@ -26,18 +26,17 @@ import (
 	"github.com/smallstep/assert"
 	"github.com/smallstep/certificates/acme"
 	"github.com/smallstep/certificates/authority/provisioner"
-	"google.golang.org/grpc"
 )
 
 type MockClient struct {
 	Missing []string
 }
 
-func (c *MockClient) CheckEABPermissions(ctx context.Context, in *pb.CheckEABPermissionRequest, opts ...grpc.CallOption) (*pb.CheckEABPermissionResponse, error) {
+func (c *MockClient) CheckEABPermissions(ctx context.Context, in *pb.CheckEABPermissionRequest) (*pb.CheckEABPermissionResponse, error) {
 	return &pb.CheckEABPermissionResponse{Missing: c.Missing}, nil
 }
 
-func (c *MockClient) ResolveAccountId(ctx context.Context, in *pb.ResolveAccountIdRequest, opts ...grpc.CallOption) (*pb.ResolveAccountIdResponse, error) { //nolint
+func (c *MockClient) ResolveAccountId(ctx context.Context, in *pb.ResolveAccountIdRequest) (*pb.ResolveAccountIdResponse, error) { //nolint
 	return nil, nil
 }
 

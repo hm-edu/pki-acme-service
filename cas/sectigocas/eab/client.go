@@ -3,27 +3,28 @@ package eab
 import (
 	"context"
 
-	pb "github.com/hm-edu/portal-apis"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"errors"
+
+	"github.com/hm-edu/portal-apis/portalapisconnect"
+	"github.com/smallstep/certificates/cas/sectigocas/rpc"
 )
 
 type eabKey struct{}
 
 // NewContext adds the given eab client  to the context.
-func NewContext(ctx context.Context, a pb.EABServiceClient) context.Context {
+func NewContext(ctx context.Context, a portalapisconnect.EABServiceClient) context.Context {
 	return context.WithValue(ctx, eabKey{}, a)
 }
 
 // FromContext returns the eab client from the given context.
-func FromContext(ctx context.Context) (a pb.EABServiceClient, ok bool) {
-	a, ok = ctx.Value(eabKey{}).(pb.EABServiceClient)
+func FromContext(ctx context.Context) (a portalapisconnect.EABServiceClient, ok bool) {
+	a, ok = ctx.Value(eabKey{}).(portalapisconnect.EABServiceClient)
 	return
 }
 
 // MustFromContext returns the eab client from the given context. It will
 // panic if no eab client is not in the context.
-func MustFromContext(ctx context.Context) pb.EABServiceClient {
+func MustFromContext(ctx context.Context) portalapisconnect.EABServiceClient {
 	if a, ok := FromContext(ctx); !ok {
 		panic("eab client is not in the context")
 	} else {
@@ -31,17 +32,10 @@ func MustFromContext(ctx context.Context) pb.EABServiceClient {
 	}
 }
 
-func Connect(host string) (pb.EABServiceClient, error) {
-
-	conn, err := grpc.NewClient(
-		host,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-	)
-	if err != nil {
-		return nil, err
+// Connect returns the client for the EAB service running at host.
+func Connect(host string) (portalapisconnect.EABServiceClient, error) {
+	if host == "" {
+		return nil, errors.New("no host of the eab service provided")
 	}
-
-	apiClient := pb.NewEABServiceClient(conn)
-	return apiClient, nil
-
+	return portalapisconnect.NewEABServiceClient(rpc.NewClient(host)), nil
 }

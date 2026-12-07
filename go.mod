@@ -23,7 +23,7 @@ require (
 	github.com/hashicorp/vault/api/auth/approle v0.12.0
 	github.com/hashicorp/vault/api/auth/aws v0.12.0
 	github.com/hashicorp/vault/api/auth/kubernetes v0.12.0
-	github.com/hm-edu/portal-apis v0.0.0-20260722062737-d43882e11746
+	github.com/hm-edu/portal-apis v0.0.0-20261207071608-89e56dc604ca
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/newrelic/go-agent/v3 v3.45.0
@@ -52,6 +52,7 @@ require (
 )
 
 require (
+	connectrpc.com/connect/v2 v2.0.2
 	github.com/getsentry/sentry-go v0.50.0
 	github.com/smallstep/nosql v0.8.0
 	go.step.sm/crypto v0.91.0

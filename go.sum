@@ -14,6 +14,8 @@ cloud.google.com/go/longrunning v1.3.0 h1:lZ6c8SJJBmILp/Wnr3vGnBLa0q+cYfSHRCcUfV
 cloud.google.com/go/longrunning v1.3.0/go.mod h1:wpgLxCn+UA3/TZ1bj/fW39mfDpwVlMPu1xKJyoMt7V0=
 cloud.google.com/go/security v1.28.0 h1:EOUFHUW5f6yWTa4GfYtoui4f7X82gLZOP7n9X4jcd1U=
 cloud.google.com/go/security v1.28.0/go.mod h1:BWNJ0CnFV33UB/YlxYSDAboaiVYp2o0U+0VAnKu864s=
+connectrpc.com/connect/v2 v2.0.2 h1:PoPDmOlhc46elsuCdKCKTxjNBb3HJlKF+s/sP2oucPw=
+connectrpc.com/connect/v2 v2.0.2/go.mod h1:N32OLrstcPUzkykFynnefFro3+xzSdOrZlK2jHmS/xo=
 dario.cat/mergo v1.0.2 h1:85+piFYR1tMbRrLcDwR18y4UKJ3aH1Tbzi24VRW1TK8=
 dario.cat/mergo v1.0.2/go.mod h1:E/hbnu0NxMFBjpMIE34DRGLWqDy0g5FuKDhCb31ngxA=
 filippo.io/bigmod v0.1.0 h1:UNzDk7y9ADKST+axd9skUpBQeW7fG2KrTZyOE4uGQy8=
@@ -268,8 +270,8 @@ github.com/hashicorp/vault/api/auth/kubernetes v0.12.0 h1:DTrUMNXjpWEFMcU0FY1Eza
 github.com/hashicorp/vault/api/auth/kubernetes v0.12.0/go.mod h1:njyxrmFPtMuEPpPMZeemwhHovzC22hq2OuJtScI3iFc=
 github.com/hm-edu/nosql v0.4.1-0.20240506195746-2ea82a22279f h1:dfG7e+uqlDG+rAgb4C6hvAgYX70n5rP/c4b0lli2Re8=
 github.com/hm-edu/nosql v0.4.1-0.20240506195746-2ea82a22279f/go.mod h1:T7wwgLGyNJvTUaM883SFOrE30r8hw4V03LBR5vrKBpY=
-github.com/hm-edu/portal-apis v0.0.0-20260722062737-d43882e11746 h1:jiq5qLFe2V7hJdD8hjddGehqBb9zPG9ApJc3DGg8rKs=
-github.com/hm-edu/portal-apis v0.0.0-20260722062737-d43882e11746/go.mod h1:HoVbhQCLyk/XKtKjVahdTTkCa5KLYIi/HyzrExss1Zo=
+github.com/hm-edu/portal-apis v0.0.0-20261207071608-89e56dc604ca h1:jHM14qQocMkxd9NErIH45G4sKKO6hC9d+tmLNeKlIz8=
+github.com/hm-edu/portal-apis v0.0.0-20261207071608-89e56dc604ca/go.mod h1:U8uVj3ECK3TYLgVKFCtyX1k1liYGlGOhJ3zt7wlC65k=
 github.com/huandu/xstrings v1.6.2 h1:+X5X6N46b40cmDw7FFJFU6Eoq0yJS8lbYigT2EFau4c=
 github.com/huandu/xstrings v1.6.2/go.mod h1:y5/lhBue+AyNmUVz9RLU9xbLR0o4KIIExikq4ovT0aE=
 github.com/inconshreveable/mousetrap v1.0.0/go.mod h1:PxqpIevigyE2G7u3NXJIT2ANytuPF1OarO4DADm73n8=
