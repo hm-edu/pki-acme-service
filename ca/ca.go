@@ -48,7 +48,7 @@ import (
 	scepAPI "github.com/smallstep/certificates/scep/api"
 	"github.com/smallstep/certificates/server"
 
-	pb "github.com/hm-edu/portal-apis"
+	"github.com/hm-edu/portal-apis/portalapisconnect"
 
 	"github.com/smallstep/certificates/cas/sectigocas/eab"
 )
@@ -407,7 +407,7 @@ func (ca *CA) Init(cfg *config.Config) (*CA, error) {
 	insecureHandler = requestid.New(legacyTraceHeader).Middleware(insecureHandler)
 
 	// Create context with all the necessary values.
-	var eabClient pb.EABServiceClient
+	var eabClient portalapisconnect.EABServiceClient
 	if cfg.ManagementHost != "" {
 		eabClient, err = eab.Connect(cfg.ManagementHost)
 		if err != nil {
@@ -490,7 +490,7 @@ func (ca *CA) shouldServeInsecureServer() bool {
 }
 
 // buildContext builds the server base context.
-func buildContext(a *authority.Authority, scepAuthority *scep.Authority, acmeDB acme.DB, acmeLinker acme.Linker, eabClient pb.EABServiceClient, validationBroker validation.MqttClient) context.Context {
+func buildContext(a *authority.Authority, scepAuthority *scep.Authority, acmeDB acme.DB, acmeLinker acme.Linker, eabClient portalapisconnect.EABServiceClient, validationBroker validation.MqttClient) context.Context {
 	ctx := authority.NewContext(context.Background(), a)
 	if authDB := a.GetDatabase(); authDB != nil {
 		ctx = db.NewContext(ctx, authDB)

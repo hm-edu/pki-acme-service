@@ -14,31 +14,33 @@ import (
 	"github.com/smallstep/certificates/authority/provisioner"
 	"github.com/smallstep/certificates/monitoring"
 
+	"connectrpc.com/connect/v2"
 	pb "github.com/hm-edu/portal-apis"
+	"github.com/hm-edu/portal-apis/portalapisconnect"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	"github.com/smallstep/certificates/cas/apiv1"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
+	"github.com/smallstep/certificates/cas/sectigocas/rpc"
 )
 
 const (
 	// issueAttempts is the maximum number of tries for the initial issue
-	// request, issueRetryBackoff the base delay between two of them.
-	issueAttempts     = 3
-	issueRetryBackoff = 2 * time.Second
-
-	// collectInterval is the delay between two attempts to collect a
-	// certificate from the PKI backend.
-	collectInterval = 5 * time.Second
+	// request.
+	issueAttempts = 3
 	// collectCallTimeout bounds a single collect RPC so that a terminated
 	// connection surfaces quickly and the next poll can start.
 	collectCallTimeout = 30 * time.Second
 	// collectTimeout bounds the overall time waiting for a certificate.
 	collectTimeout = 15 * time.Minute
+)
+
+var (
+	// issueRetryBackoff is the base delay between two tries of the initial
+	// issue request.
+	issueRetryBackoff = 2 * time.Second
+	// collectInterval is the delay between two attempts to collect a
+	// certificate from the PKI backend.
+	collectInterval = 5 * time.Second
 )
 
 type Options struct {
@@ -52,88 +54,27 @@ func init() {
 	})
 }
 
-const defaultClientOperationName = "grpc.client"
-
-func sentryInterceptor(ctx context.Context,
-	method string,
-	req, reply interface{},
-	cc *grpc.ClientConn,
-	invoker grpc.UnaryInvoker,
-	callOpts ...grpc.CallOption) error {
-
-	hub := sentry.GetHubFromContext(ctx)
-	if hub == nil {
-		hub = sentry.CurrentHub().Clone()
-		ctx = sentry.SetHubOnContext(ctx, hub)
-	}
-
-	operationName := defaultClientOperationName
-
-	options := []sentry.SpanOption{sentry.WithTransactionName(method), sentry.WithDescription(method)}
-
-	options = append(options, monitoring.GetSpanOptions(ctx)...)
-
-	span := sentry.StartSpan(ctx, operationName, options...)
-	span.SetData("grpc.request.method", method)
-
-	ctx = span.Context()
-	md, ok := metadata.FromOutgoingContext(ctx)
-	if ok {
-		md.Append(sentry.SentryTraceHeader, span.ToSentryTrace())
-		md.Append(sentry.SentryBaggageHeader, span.ToBaggage())
-	} else {
-		md = metadata.Pairs(
-			sentry.SentryTraceHeader, span.ToSentryTrace(),
-			sentry.SentryBaggageHeader, span.ToBaggage(),
-		)
-	}
-
-	ctx = metadata.NewOutgoingContext(ctx, md)
-	defer span.Finish()
-
-	err := invoker(ctx, method, req, reply, cc, callOpts...)
-
-	if err != nil {
-		hub.CaptureException(err)
-	}
-
-	return err
-}
-
-func New(ctx context.Context, opts apiv1.Options) (*SectigoCAS, error) {
+func New(_ context.Context, opts apiv1.Options) (*SectigoCAS, error) {
 	var config Options
 	err := json.Unmarshal(opts.Config, &config)
 	if err != nil {
 		return nil, err
 	}
-
-	conn, err := grpc.NewClient(
-		config.PKIBackend,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithUnaryInterceptor(sentryInterceptor),
-	)
-	if err != nil {
-		return nil, err
+	if config.PKIBackend == "" {
+		return nil, errors.New("no pkiBackend configured")
 	}
-	sslServiceClient := pb.NewSSLServiceClient(conn)
-	var eabClient pb.EABServiceClient
+
+	sslServiceClient := portalapisconnect.NewSSLServiceClient(rpc.NewClient(config.PKIBackend, rpc.SentryInterceptor()))
+	var eabClient portalapisconnect.EABServiceClient
 	if config.EABBackend != "" {
-		conn, err = grpc.NewClient(
-			config.EABBackend,
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-			grpc.WithUnaryInterceptor(sentryInterceptor),
-		)
-		if err != nil {
-			return nil, err
-		}
-		eabClient = pb.NewEABServiceClient(conn)
+		eabClient = portalapisconnect.NewEABServiceClient(rpc.NewClient(config.EABBackend, rpc.SentryInterceptor()))
 	}
 	return &SectigoCAS{sslServiceClient: sslServiceClient, eabClient: eabClient, logger: logrus.StandardLogger()}, nil
 }
 
 type SectigoCAS struct {
-	sslServiceClient pb.SSLServiceClient
-	eabClient        pb.EABServiceClient
+	sslServiceClient portalapisconnect.SSLServiceClient
+	eabClient        portalapisconnect.EABServiceClient
 	logger           *logrus.Logger
 }
 
@@ -244,7 +185,7 @@ func (s *SectigoCAS) issueCertificate(ctx context.Context, req *pb.IssueSslReque
 		if err == nil {
 			return response, nil
 		}
-		if status.Code(err) != codes.Unavailable || attempt >= issueAttempts {
+		if connect.CodeOf(err) != connect.CodeUnavailable || attempt >= issueAttempts {
 			return nil, err
 		}
 		s.logger.WithField("error", err).WithField("attempt", attempt).Warn("Requesting certificate failed, retrying")
@@ -273,8 +214,8 @@ func (s *SectigoCAS) collectCertificate(ctx context.Context, transactionID strin
 			return response.Certificate, nil
 		}
 		if err != nil {
-			switch status.Code(err) {
-			case codes.Unavailable, codes.DeadlineExceeded:
+			switch connect.CodeOf(err) {
+			case connect.CodeUnavailable, connect.CodeDeadlineExceeded:
 				// Transient failure (terminated connection, busy backend):
 				// keep polling until the overall deadline is reached.
 				logger.WithField("error", err).Warn("Collecting certificate failed, retrying")
