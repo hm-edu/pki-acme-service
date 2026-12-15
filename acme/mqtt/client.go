@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/url"
 	"strings"
 	"time"
@@ -28,7 +29,7 @@ func Connect(acmeDB acme.DB, host, user, password, organization string) (validat
 	opts.ClientID = fmt.Sprintf("acme-%s", organization)
 	opts.Username = user
 	opts.Password = password
-	opts.AddBroker(fmt.Sprintf("ssl://%s:8883", host))
+	opts.AddBroker("ssl://" + net.JoinHostPort(host, "8883"))
 	logrus.Infof("connecting to mqtt broker")
 	// Log events
 	opts.OnConnectionLost = func(cl mqtt.Client, err error) {
@@ -88,7 +89,6 @@ func Connect(acmeDB acme.DB, host, user, password, organization string) (validat
 					logrus.Infof("challenge %s updated to valid", u.String())
 					break
 				}
-
 			})
 		}()
 	}

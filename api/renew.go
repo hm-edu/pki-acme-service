@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"crypto/x509"
 	"net/http"
 	"strings"
@@ -36,7 +35,7 @@ func Renew(w http.ResponseWriter, r *http.Request) {
 	}
 
 	a := mustAuthority(ctx)
-	certChain, err := a.Renew(context.Background(), cert)
+	certChain, err := a.Renew(ctx, cert)
 	if err != nil {
 		render.Error(w, r, errs.Wrap(http.StatusInternalServerError, err, "cahandler.Renew"))
 		return

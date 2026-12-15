@@ -3,7 +3,7 @@ package acme
 import (
 	"context"
 	"crypto/tls"
-	"fmt"
+	"errors"
 	"net"
 	"net/http"
 	"os"
@@ -91,24 +91,23 @@ func ResolveWithTimeout(name, resolver string, qtype, qclass uint16) (*dns.Msg, 
 	msg.AuthenticatedData = true
 	msg.SetEdns0(4096, true)
 
-	for i := 0; i < len(timeouts); i++ {
-
-		client.Timeout = timeouts[i]
-		resp, _, err := client.Exchange(msg, fmt.Sprintf("%s:53", resolver))
+	addr := net.JoinHostPort(resolver, "53")
+	for _, timeout := range timeouts {
+		client.Timeout = timeout
+		resp, _, err := client.Exchange(msg, addr)
 		if err == nil && resp.Truncated {
-			tcpConn, _ := dns.Dial("tcp", fmt.Sprintf("%s:53", resolver))
+			tcpConn, _ := dns.Dial("tcp", addr)
 			resp, _, err = client.ExchangeWithConn(msg, tcpConn)
 		}
 		if err != nil {
-			if err, ok := err.(net.Error); ok && err.Timeout() {
-				logrus.Warnf("Timeout querying %s records '%s' after %v", dns.TypeToString[qtype], name, timeouts[i])
+			if netErr, ok := errors.AsType[net.Error](err); ok && netErr.Timeout() {
+				logrus.Warnf("Timeout querying %s records '%s' after %v", dns.TypeToString[qtype], name, timeout)
 				continue
 			}
 			return nil, err
 		}
 
 		return resp, nil
-
 	}
 	return nil, &net.DNSError{
 		Name:      name,
@@ -144,35 +143,37 @@ func LookupTxt(name, resolver string) ([]string, error) {
 	}
 	// Check if CNAME records are present
 	for _, answer := range resp.Answer {
-		if cname, ok := answer.(*dns.CNAME); ok {
-			logrus.Infof("Resolved CNAME records for %s: %s", name, cname.Target)
-			// Get NS records for the CNAME
-			resp, err := ResolveWithTimeout(cname.Target, resolver, dns.TypeSOA, dns.ClassINET)
-			if err != nil {
-				logrus.Warnf("Failed to lookup %s: %v", cname.Target, err)
-				continue
+		cname, ok := answer.(*dns.CNAME)
+		if !ok {
+			continue
+		}
+		logrus.Infof("Resolved CNAME records for %s: %s", name, cname.Target)
+		// Get NS records for the CNAME
+		resp, err := ResolveWithTimeout(cname.Target, resolver, dns.TypeSOA, dns.ClassINET)
+		if err != nil {
+			logrus.Warnf("Failed to lookup %s: %v", cname.Target, err)
+			continue
+		}
+		for _, answer := range resp.Ns {
+			if ns, ok := answer.(*dns.SOA); ok {
+				logrus.Infof("Resolved NS records for %s: %s", cname.Target, ns.Ns)
+				nsData = append(nsData, ns.Ns)
 			}
-			for _, answer := range resp.Ns {
-				if ns, ok := answer.(*dns.SOA); ok {
-					logrus.Infof("Resolved NS records for %s: %s", cname.Target, ns.Ns)
-					nsData = append(nsData, ns.Ns)
-				}
-			}
-			for _, ns := range nsData {
-				logrus.Infof("Resolving %s using %s", cname.Target, ns)
-				return LookupTxt(cname.Target, ns)
-			}
+		}
+		if len(nsData) > 0 {
+			logrus.Infof("Resolving %s using %s", cname.Target, nsData[0])
+			return LookupTxt(cname.Target, nsData[0])
 		}
 	}
 
 	return data, nil
 }
+
 func (c *client) LookupTxt(name string) ([]string, error) {
-	resolver := os.Getenv("DNS_RESOLVER")
-	if resolver != "" {
+	if resolver := os.Getenv("DNS_RESOLVER"); resolver != "" {
 		return LookupTxt(name, resolver)
 	}
-	return c.LookupTxt(name)
+	return net.LookupTXT(name)
 }
 
 func (c *client) TLSDial(network, addr string, config *tls.Config) (*tls.Conn, error) {

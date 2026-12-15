@@ -64,7 +64,7 @@ func TestHandler_GetCertificates(t *testing.T) {
 		ctx = acme.NewDatabaseContext(ctx, acmeDB)
 		req := httptest.NewRequest("GET",
 			"/admin/certificates?cn=leaf.example.com&san=leaf.example.com&provisioner=acme&status=active&expiresBefore=2026-08-01T00:00:00Z",
-			nil).WithContext(ctx)
+			http.NoBody).WithContext(ctx)
 		w := httptest.NewRecorder()
 
 		GetCertificates(w, req)
@@ -88,7 +88,7 @@ func TestHandler_GetCertificates(t *testing.T) {
 			},
 		}
 		ctx := db.NewContext(context.Background(), authDB)
-		req := httptest.NewRequest("GET", "/admin/certificates", nil).WithContext(ctx)
+		req := httptest.NewRequest("GET", "/admin/certificates", http.NoBody).WithContext(ctx)
 		w := httptest.NewRecorder()
 
 		GetCertificates(w, req)
@@ -103,7 +103,7 @@ func TestHandler_GetCertificates(t *testing.T) {
 	})
 
 	t.Run("fail/no-authority-db", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/admin/certificates", nil)
+		req := httptest.NewRequest("GET", "/admin/certificates", http.NoBody)
 		w := httptest.NewRecorder()
 		GetCertificates(w, req)
 		res := w.Result()
@@ -113,7 +113,7 @@ func TestHandler_GetCertificates(t *testing.T) {
 
 	t.Run("fail/no-lister-support", func(t *testing.T) {
 		ctx := db.NewContext(context.Background(), &noListAuthDB{})
-		req := httptest.NewRequest("GET", "/admin/certificates", nil).WithContext(ctx)
+		req := httptest.NewRequest("GET", "/admin/certificates", http.NoBody).WithContext(ctx)
 		w := httptest.NewRecorder()
 		GetCertificates(w, req)
 		res := w.Result()
@@ -123,7 +123,7 @@ func TestHandler_GetCertificates(t *testing.T) {
 
 	t.Run("fail/bad-time-param", func(t *testing.T) {
 		ctx := db.NewContext(context.Background(), &db.MockAuthDB{})
-		req := httptest.NewRequest("GET", "/admin/certificates?expiresBefore=tomorrow", nil).WithContext(ctx)
+		req := httptest.NewRequest("GET", "/admin/certificates?expiresBefore=tomorrow", http.NoBody).WithContext(ctx)
 		w := httptest.NewRecorder()
 		GetCertificates(w, req)
 		res := w.Result()
@@ -133,7 +133,7 @@ func TestHandler_GetCertificates(t *testing.T) {
 
 	t.Run("fail/bad-status-param", func(t *testing.T) {
 		ctx := db.NewContext(context.Background(), &db.MockAuthDB{})
-		req := httptest.NewRequest("GET", "/admin/certificates?status=bogus", nil).WithContext(ctx)
+		req := httptest.NewRequest("GET", "/admin/certificates?status=bogus", http.NoBody).WithContext(ctx)
 		w := httptest.NewRecorder()
 		GetCertificates(w, req)
 		res := w.Result()
@@ -148,7 +148,7 @@ func TestHandler_GetCertificates(t *testing.T) {
 			},
 		}
 		ctx := db.NewContext(context.Background(), authDB)
-		req := httptest.NewRequest("GET", "/admin/certificates", nil).WithContext(ctx)
+		req := httptest.NewRequest("GET", "/admin/certificates", http.NoBody).WithContext(ctx)
 		w := httptest.NewRecorder()
 		GetCertificates(w, req)
 		res := w.Result()
@@ -169,7 +169,7 @@ func TestHandler_GetCertificates(t *testing.T) {
 		}
 		ctx := db.NewContext(context.Background(), authDB)
 		ctx = acme.NewDatabaseContext(ctx, acmeDB)
-		req := httptest.NewRequest("GET", "/admin/certificates", nil).WithContext(ctx)
+		req := httptest.NewRequest("GET", "/admin/certificates", http.NoBody).WithContext(ctx)
 		w := httptest.NewRecorder()
 		GetCertificates(w, req)
 		res := w.Result()

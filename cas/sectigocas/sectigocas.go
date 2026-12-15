@@ -136,7 +136,6 @@ func (s *SectigoCAS) signCertificate(ctx context.Context, cr *x509.CertificateRe
 				scope.SetUser(sentry.User{Email: issuer})
 			})
 		}
-
 	}
 
 	ctxSign, _ := monitoring.WrapSentryTrace(ctx)

@@ -173,19 +173,19 @@ func http01Validate(ctx context.Context, ch *Challenge, db DB, jwk *jose.JSONWeb
 		logrus.Info("published validation request")
 	}()
 	vc := MustClientFromContext(ctx)
-	resp, errHttp := vc.Get(challengeURL.String())
+	resp, errHTTP := vc.Get(challengeURL.String())
 	// get challenge again and check if it was already validated
-	chDb, errDb := db.GetChallenge(ctx, ch.ID, ch.AuthorizationID)
-	if errDb == nil {
-		logrus.WithField("challenge", chDb.ID).WithField("authz", chDb.AuthorizationID).Infof("challenge has status %s", chDb.Status)
-		if chDb.Status == StatusValid {
+	chDB, errDB := db.GetChallenge(ctx, ch.ID, ch.AuthorizationID)
+	if errDB == nil {
+		logrus.WithField("challenge", chDB.ID).WithField("authz", chDB.AuthorizationID).Infof("challenge has status %s", chDB.Status)
+		if chDB.Status == StatusValid {
 			return nil
 		}
 	} else {
-		logrus.WithError(errDb).WithField("challenge", ch.ID).WithField("authz", ch.AuthorizationID).Warn("error getting challenge from db")
+		logrus.WithError(errDB).WithField("challenge", ch.ID).WithField("authz", ch.AuthorizationID).Warn("error getting challenge from db")
 	}
-	if errHttp != nil {
-		return storeError(ctx, db, ch, false, WrapError(ErrorConnectionType, errHttp,
+	if errHTTP != nil {
+		return storeError(ctx, db, ch, false, WrapError(ErrorConnectionType, errHTTP,
 			"error doing http GET for url %s", u))
 	}
 	defer resp.Body.Close()

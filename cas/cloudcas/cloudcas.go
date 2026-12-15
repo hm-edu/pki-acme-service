@@ -214,7 +214,7 @@ func (c *CloudCAS) CreateCertificate(_ context.Context, req *apiv1.CreateCertifi
 		return nil, errors.New("createCertificateRequest `lifetime` cannot be 0")
 	}
 
-	cert, chain, err := c.createCertificate(req.Template, req.Lifetime, req.RequestID)
+	cert, chain, err := c.createCertificate(req.Template, req.Lifetime, req.RequestID) //nolint:contextcheck // the upstream implementation is not context aware
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +236,7 @@ func (c *CloudCAS) RenewCertificate(_ context.Context, req *apiv1.RenewCertifica
 		return nil, errors.New("renewCertificateRequest `lifetime` cannot be 0")
 	}
 
-	cert, chain, err := c.createCertificate(req.Template, req.Lifetime, req.RequestID)
+	cert, chain, err := c.createCertificate(req.Template, req.Lifetime, req.RequestID) //nolint:contextcheck // the upstream implementation is not context aware
 	if err != nil {
 		return nil, err
 	}
@@ -270,7 +270,7 @@ func (c *CloudCAS) RevokeCertificate(_ context.Context, req *apiv1.RevokeCertifi
 	ctx, cancel := defaultContext()
 	defer cancel()
 
-	certpb, err := c.client.RevokeCertificate(ctx, &pb.RevokeCertificateRequest{
+	certpb, err := c.client.RevokeCertificate(ctx, &pb.RevokeCertificateRequest{ //nolint:contextcheck // the upstream implementation is not context aware
 		Name:      c.certificateAuthority + "/certificates/" + cae.CertificateID,
 		Reason:    reason,
 		RequestId: req.RequestID,

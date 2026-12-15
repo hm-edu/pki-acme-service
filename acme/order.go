@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/asn1"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -15,11 +16,13 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
-	"github.com/smallstep/certificates/authority/provisioner"
+
 	"go.step.sm/crypto/keyutil"
 	"go.step.sm/crypto/x509util"
 
 	"github.com/smallstep/certificates/acme/wire"
+	"github.com/smallstep/certificates/authority/provisioner"
+	"github.com/smallstep/certificates/webhook"
 )
 
 type IdentifierType string
@@ -164,6 +167,11 @@ func (o *Order) getAuthorizationFingerprint(ctx context.Context, db DB) (string,
 
 // Finalize signs a certificate if the necessary conditions for Order completion
 // have been met.
+//
+// The certificate is signed in the background, as this can take longer than a
+// client is willing to wait. The order is in the processing state until the
+// signing is done. The returned channel receives the result of the signing
+// (nil on success) and is closed afterwards; it doesn't have to be read.
 func (o *Order) Finalize(ctx context.Context, db DB, csr *x509.CertificateRequest, auth CertificateAuthority, p Provisioner) (chan error, error) {
 	if err := o.UpdateStatus(ctx, db); err != nil {
 		return nil, err
@@ -173,7 +181,9 @@ func (o *Order) Finalize(ctx context.Context, db DB, csr *x509.CertificateReques
 	case StatusInvalid:
 		return nil, NewError(ErrorOrderNotReadyType, "order %s has been abandoned", o.ID)
 	case StatusValid:
-		return nil, nil
+		done := make(chan error)
+		close(done)
+		return done, nil
 	case StatusPending:
 		return nil, NewError(ErrorOrderNotReadyType, "order %s is not ready", o.ID)
 	case StatusReady:
@@ -182,11 +192,6 @@ func (o *Order) Finalize(ctx context.Context, db DB, csr *x509.CertificateReques
 		return nil, NewErrorISE("order %s is already processing", o.ID)
 	default:
 		return nil, NewErrorISE("unexpected status %s for order %s", o.Status, o.ID)
-	}
-
-	o.Status = StatusProcessing
-	if err := db.UpdateOrder(ctx, o); err != nil {
-		return nil, WrapErrorISE(err, "error updating order %s", o.ID)
 	}
 
 	// Get key fingerprint if any. And then compare it with the CSR fingerprint.
@@ -302,8 +307,26 @@ func (o *Order) Finalize(ctx context.Context, db DB, csr *x509.CertificateReques
 	// Build extra signing options.
 	signOps = append(signOps, templateOptions)
 	signOps = append(signOps, extraOptions...)
-	ch := make(chan error)
+
+	// Everything that can be rejected right away has been checked. Only now
+	// the order is marked as processing, so that a client can finalize an
+	// order again after e.g. a bad CSR.
+	o.Status = StatusProcessing
+	if err := db.UpdateOrder(ctx, o); err != nil {
+		return nil, WrapErrorISE(err, "error updating order %s", o.ID)
+	}
+
+	ch := make(chan error, 1)
 	go func() {
+		defer close(ch)
+		// markInvalid stores the failed state of the order.
+		markInvalid := func() {
+			o.Status = StatusInvalid
+			if err := db.UpdateOrder(ctx, o); err != nil {
+				logrus.WithError(err).Error("error updating order")
+			}
+		}
+
 		// Sign a new certificate.
 		certChain, err := auth.SignWithContext(ctx, csr, provisioner.SignOptions{
 			NotBefore: provisioner.NewTimeDuration(o.NotBefore),
@@ -311,9 +334,16 @@ func (o *Order) Finalize(ctx context.Context, db DB, csr *x509.CertificateReques
 		}, signOps...)
 		if err != nil {
 			logrus.WithError(err).Error("error signing certificate")
-			o.Status = StatusInvalid
-			if err = db.UpdateOrder(ctx, o); err != nil {
-				logrus.WithError(err).Error("error updating order")
+			markInvalid()
+			// Add subproblem for webhook errors, others can be added later.
+			if webhookErr, ok := errors.AsType[*webhook.Error](err); ok {
+				acmeError := NewDetailedError(ErrorUnauthorizedType, "%s", webhookErr.Error())
+				acmeError.AddSubproblems(Subproblem{
+					Type:   fmt.Sprintf("urn:smallstep:acme:error:%s", webhookErr.Code),
+					Detail: webhookErr.Message,
+				})
+				ch <- acmeError
+				return
 			}
 			ch <- WrapErrorISE(err, "error signing certificate for order %s", o.ID)
 			return
@@ -327,16 +357,13 @@ func (o *Order) Finalize(ctx context.Context, db DB, csr *x509.CertificateReques
 		}
 		if err := db.CreateCertificate(ctx, cert); err != nil {
 			logrus.WithError(err).Error("error creating certificate")
-			o.Status = StatusInvalid
-			if err = db.UpdateOrder(ctx, o); err != nil {
-				logrus.WithError(err).Error("error updating order")
-			}
+			markInvalid()
 			ch <- WrapErrorISE(err, "error creating certificate for order %s", o.ID)
 			return
 		}
 		o.CertificateID = cert.ID
 		o.Status = StatusValid
-		if err = db.UpdateOrder(ctx, o); err != nil {
+		if err := db.UpdateOrder(ctx, o); err != nil {
 			logrus.WithError(err).Error("error updating order")
 			ch <- WrapErrorISE(err, "error updating order %s", o.ID)
 		}

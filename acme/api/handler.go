@@ -172,12 +172,11 @@ func route(r api.Router, middleware func(next nextHTTP) nextHTTP) {
 					transaction.Status = sentry.HTTPtoSpanStatus(rl.StatusCode())
 					transaction.SetData("http.response.status_code", rl.StatusCode())
 					if fields := rl.Fields(); fields != nil {
-						if v, ok := fields["error"]; ok {
-							if err, ok := v.(error); ok {
-								hub.CaptureException(err)
-							} else if err, ok := v.(string); ok {
-								hub.AddBreadcrumb(&sentry.Breadcrumb{Level: sentry.LevelError, Message: err}, nil)
-							}
+						switch err := fields["error"].(type) {
+						case error:
+							hub.CaptureException(err)
+						case string:
+							hub.AddBreadcrumb(&sentry.Breadcrumb{Level: sentry.LevelError, Message: err}, nil)
 						}
 					}
 				}
@@ -185,7 +184,7 @@ func route(r api.Router, middleware func(next nextHTTP) nextHTTP) {
 			}()
 			hub.Scope().SetRequest(r)
 			ctx = transaction.Context()
-			r = r.WithContext(ctx)
+			r = r.WithContext(ctx) //nolint:contextcheck // the context of the sentry transaction is derived from the request context
 			next(w, r)
 		}
 	}

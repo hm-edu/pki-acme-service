@@ -233,6 +233,25 @@ func TestLogRealIP(t *testing.T) {
 			expected:  "1.1.1.1",
 			headers:   map[string]string{},
 		},
+		{
+			// fork behavior, see writeEntry
+			name:      "setting is turned off, X-Forwarded-For header is set",
+			logRealIP: "false",
+			expected:  "4.4.4.4",
+			headers: map[string]string{
+				"X-Real-IP":       "3.3.3.3",
+				"X-Forwarded-For": "4.4.4.4, 5.5.5.5",
+			},
+		},
+		{
+			// fork behavior, see writeEntry
+			name:      "setting is turned off, X-Real-IP header is set",
+			logRealIP: "false",
+			expected:  "3.3.3.3",
+			headers: map[string]string{
+				"X-Real-IP": "3.3.3.3",
+			},
+		},
 	}
 
 	for _, tt := range tests {

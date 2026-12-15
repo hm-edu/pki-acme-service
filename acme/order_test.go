@@ -1971,22 +1971,21 @@ func TestOrder_Finalize(t *testing.T) {
 					}
 				}
 			} else {
-				select {
-				case e := <-ch:
-					if assert.NotNil(t, tc.err) {
-						switch k := e.(type) {
-						case *Error:
-							assert.Equals(t, k.Type, tc.err.Type)
-							assert.Equals(t, k.Detail, tc.err.Detail)
-							assert.Equals(t, k.Status, tc.err.Status)
-							assert.Equals(t, k.Err.Error(), tc.err.Err.Error())
-							assert.Equals(t, k.Detail, tc.err.Detail)
-						default:
-							assert.FatalError(t, errors.New("unexpected error type"))
-						}
-					}
-				case <-time.After(1 * time.Second):
+				// the channel is closed as soon as the signing is done
+				e := <-ch
+				if e == nil {
 					assert.Nil(t, tc.err)
+				} else if assert.NotNil(t, tc.err) {
+					var k *Error
+					if errors.As(e, &k) {
+						assert.Equals(t, k.Type, tc.err.Type)
+						assert.Equals(t, k.Detail, tc.err.Detail)
+						assert.Equals(t, k.Status, tc.err.Status)
+						assert.Equals(t, k.Err.Error(), tc.err.Err.Error())
+						assert.Equals(t, k.Subproblems, tc.err.Subproblems)
+					} else {
+						assert.FatalError(t, errors.New("unexpected error type"))
+					}
 				}
 			}
 		})
