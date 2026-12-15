@@ -234,11 +234,7 @@ func (ca *CA) Init(cfg *config.Config) (*CA, error) {
 	}
 	ca.auth = auth
 	var tlsConfig *tls.Config
-	allInsecure := false
-
-	if os.Getenv("STEP_TLS_INSECURE") == "1" {
-		allInsecure = true
-	}
+	allInsecure := os.Getenv("STEP_TLS_INSECURE") == "1"
 
 	if !allInsecure {
 		var clientTLSConfig *tls.Config
@@ -718,7 +714,6 @@ func (ca *CA) Reload() error {
 // get TLSConfig returns separate TLSConfigs for server and client with the
 // same self-renewing certificate.
 func (ca *CA) getTLSConfig(auth *authority.Authority, cfg *config.Config) (*tls.Config, *tls.Config, error) {
-
 	if cfg.Storage != "" {
 		err := os.Mkdir(cfg.Storage, 0600)
 		if err != nil && !os.IsExist(err) {

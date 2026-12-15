@@ -184,8 +184,7 @@ func (db *DB) ListCertificates(filter *CertificateFilter) ([]*CertificateInfo, e
 			// skip entries that do not contain a parseable certificate
 			continue
 		}
-		serial := string(e.Key)
-		ci := newCertificateInfo(cert, provisioners[serial], revoked[serial], now)
+		ci := newCertificateInfo(cert, provisioners[string(e.Key)], revoked[string(e.Key)], now)
 		if filter.Match(ci) {
 			certs = append(certs, ci)
 		}

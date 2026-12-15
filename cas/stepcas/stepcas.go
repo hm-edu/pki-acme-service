@@ -94,7 +94,7 @@ func (s *StepCAS) CreateCertificate(ctx context.Context, req *apiv1.CreateCertif
 		info.ProvisionerName = p.Name
 	}
 
-	cert, chain, err := s.createCertificate(req.CSR, req.Template, req.Lifetime, info)
+	cert, chain, err := s.createCertificate(req.CSR, req.Template, req.Lifetime, info) //nolint:contextcheck // the upstream implementation is not context aware
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +112,7 @@ func (s *StepCAS) RenewCertificate(ctx context.Context, req *apiv1.RenewCertific
 		return nil, apiv1.ValidationError{Message: "renewCertificateRequest `token` cannot be empty"}
 	}
 
-	resp, err := s.client.RenewWithToken(req.Token)
+	resp, err := s.client.RenewWithToken(req.Token) //nolint:contextcheck // the upstream implementation is not context aware
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +145,7 @@ func (s *StepCAS) RevokeCertificate(ctx context.Context, req *apiv1.RevokeCertif
 		return nil, err
 	}
 
-	_, err = s.client.Revoke(&api.RevokeRequest{
+	_, err = s.client.Revoke(&api.RevokeRequest{ //nolint:contextcheck // the upstream implementation is not context aware
 		Serial:     serialNumber,
 		ReasonCode: req.ReasonCode,
 		Reason:     req.Reason,

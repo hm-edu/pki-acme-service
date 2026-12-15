@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/signal"
 	"strings"
@@ -12,11 +13,13 @@ import (
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"github.com/sirupsen/logrus"
-	"github.com/smallstep/certificates/acme"
-	"github.com/smallstep/certificates/acme/validation"
 	"github.com/urfave/cli"
+
 	"github.com/smallstep/cli-utils/step"
 	"github.com/smallstep/cli-utils/ui"
+
+	"github.com/smallstep/certificates/acme"
+	"github.com/smallstep/certificates/acme/validation"
 )
 
 var agent = cli.Command{
@@ -53,7 +56,7 @@ var agent = cli.Command{
 		options.ClientID = fmt.Sprintf("acme-agent-%s-%d", c.String("organization"), time.Now().UnixNano())
 		options.Username = c.String("user")
 		options.Password = c.String("password")
-		options.AddBroker(fmt.Sprintf("ssl://%s:8883", c.String("host")))
+		options.AddBroker("ssl://" + net.JoinHostPort(c.String("host"), "8883"))
 		logrus.Infof("connecting to mqtt broker")
 
 		// Establish connection to MQTT broker
@@ -102,7 +105,7 @@ var agent = cli.Command{
 					Content:   keyAuth,
 				})
 				if err != nil {
-					logger.WithError(err).Warn("marshalling failed")
+					logger.WithError(err).Warn("marshaling failed")
 					return
 				}
 				// Publish to topic
@@ -156,9 +159,7 @@ func main() {
 	app.Name = "step-agent"
 	app.Usage = "step-agent"
 	app.Version = step.Version()
-	app.Action = func(c *cli.Context) error {
-		return agent.Run(c)
-	}
+	app.Action = agent.Run
 
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)

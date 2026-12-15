@@ -86,16 +86,15 @@ func (l *LoggerHandler) writeEntry(w ResponseLogger, r *http.Request, t time.Tim
 	addr := r.RemoteAddr
 	if l.options.logRealIP {
 		addr = realIP(r)
-	}
-	if host, _, err := net.SplitHostPort(addr); err == nil {
-		addr = host
-	}
-
-	// Try to get X-Forwarded-For header first
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+	} else if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		// Fork behavior that predates STEP_LOGGER_LOG_REAL_IP: the CA runs
+		// behind a reverse proxy, so the forwarding headers are always used.
 		addr = strings.Split(xff, ", ")[0]
 	} else if xrip := r.Header.Get("X-Real-Ip"); xrip != "" {
 		addr = xrip
+	}
+	if host, _, err := net.SplitHostPort(addr); err == nil {
+		addr = host
 	}
 
 	// From https://github.com/gorilla/handlers

@@ -112,7 +112,7 @@ func TestWireIntegration_DBMutation_GetOrderWireDeviceMismatch(t *testing.T) {
 		}`
 		mutateStoredWireOrderDeviceID(t, rawDB, order.ID, substitutedWireDevice)
 	}, func(t *testing.T, res *http.Response, body []byte) {
-		require.Equal(t, http.StatusBadRequest, res.StatusCode)
+		require.Equal(t, http.StatusBadRequest, res.StatusCode, string(body))
 
 		var acmeErr acme.Error
 		err := json.Unmarshal(bytes.TrimSpace(body), &acmeErr)
@@ -647,10 +647,12 @@ func runWireIntegration(
 		err = json.Unmarshal(bytes.TrimSpace(body), &finalizedOrder)
 		require.NoError(t, err)
 
-		require.Equal(t, acme.StatusValid, finalizedOrder.Status)
-
-		finalizedOrder, err = db.GetOrder(ctx, order.ID)
-		require.NoError(t, err)
+		// the certificate is signed in the background
+		require.Equal(t, acme.StatusProcessing, finalizedOrder.Status)
+		require.Eventually(t, func() bool {
+			finalizedOrder, err = db.GetOrder(ctx, order.ID)
+			return err == nil && finalizedOrder.Status == acme.StatusValid
+		}, 10*time.Second, 10*time.Millisecond)
 
 		return
 	}(ctx)

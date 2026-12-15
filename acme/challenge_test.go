@@ -580,12 +580,39 @@ MCowBQYDK2VwAyEA5c+4NKZSNQcR1T8qN6SjwgdPZQ0Ge12Ylx/YeGAJ35k=
 				ch: ch,
 			}
 		},
-		"fail/already-invalid": func(t *testing.T) test {
+		"ok/already-invalid-is-validated-again": func(t *testing.T) test {
+			// Other than upstream, an invalid challenge can be retried.
 			ch := &Challenge{
+				ID:     "chID",
 				Status: StatusInvalid,
+				Type:   "http-01",
+				Token:  "token",
+				Value:  "zap.internal",
 			}
+			validated := false
+			t.Cleanup(func() {
+				assert.True(t, validated, "the invalid challenge was not validated again")
+			})
+
 			return test{
 				ch: ch,
+				vc: &mockClient{
+					get: func(url string) (*http.Response, error) {
+						return nil, errors.New("force")
+					},
+				},
+				db: &MockDB{
+					MockGetChallenge: func(ctx context.Context, id, authzID string) (*Challenge, error) {
+						return ch, nil
+					},
+					MockUpdateChallenge: func(ctx context.Context, updch *Challenge) error {
+						validated = true
+						assert.Equal(t, "chID", updch.ID)
+						assert.Equal(t, StatusInvalid, updch.Status)
+						assert.Equal(t, "urn:ietf:params:acme:error:connection", updch.Error.Type)
+						return nil
+					},
+				},
 			}
 		},
 		"fail/unexpected-type": func(t *testing.T) test {

@@ -72,7 +72,7 @@ func SentryInterceptor() connect.ClientInterceptor {
 				span.Finish()
 			}
 
-			stream, err := next(span.Context(), spec)
+			stream, err := next(span.Context(), spec) //nolint:contextcheck // the context of the sentry span is derived from the given context
 			if err != nil {
 				done(err)
 				return nil, err

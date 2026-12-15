@@ -24,7 +24,7 @@ type dbRenewalInfoOverride struct {
 func (db *DB) getDBRenewalInfoOverride(_ context.Context, serial string) (*dbRenewalInfoOverride, error) {
 	b, err := db.db.Get(renewalInfoOverrideTable, []byte(serial))
 	if nosql.IsErrNotFound(err) {
-		return nil, nil
+		return nil, nil //nolint:nilnil // a missing override is not an error
 	} else if err != nil {
 		return nil, errors.Wrapf(err, "error loading renewal info override for serial %s", serial)
 	}
